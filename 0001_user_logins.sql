@@ -1,0 +1,4 @@
+alter table public.profiles add column username text;
+update public.profiles p set username=split_part(u.email,'@',1) from auth.users u where p.id=u.id;
+alter table public.profiles add constraint profiles_username_unique unique(username);
+create or replace function public.on_new_user() returns trigger language plpgsql security definer set search_path=public as $$ begin insert into public.profiles(id,name,username) values(new.id,coalesce(nullif(new.raw_user_meta_data->>'name',''),'Consultor'),split_part(new.email,'@',1)); insert into public.user_roles(user_id) values(new.id); return new; end $$;
